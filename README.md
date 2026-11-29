@@ -131,6 +131,12 @@
 - Free popular search (optional): shows Pixiv's preview first, then paginated popularity-tag results. It removes duplicates, checks actual bookmark counts and ranks unseen works in stable batches. One batch is prefetched, and recent results are cached in memory. Set a minimum bookmark count in NexAlloy's pixiv settings, then restart pixiv. Use keyword, AI and date filters. Untagged works may be missed, and results are not a complete global ranking. Other filters and gender-specific rankings keep normal server search.
 - Hide home illustration and manga recommendations or disable their pagination
 
+### Picsart
+
+- Hide banner and interstitial ads controlled by Picsart's shared ad gate.
+- Enable the local Premium subscription flag by default. Server-validated features still require a subscription.
+- Hide the built-in watermark on local photo and video exports by default.
+
 ### Distraction controls
 
 The distraction controls are off by default. Enable them in the relevant app's patch list in NexAlloy, then restart the target app. Instagram's Following and pagination controls are separate. Following requests use Instagram's native feed source. Mutual-only filtering is unavailable.
@@ -149,6 +155,7 @@ These APK versions passed the fingerprint suite. Fingerprint tests verify that p
 | TikTok Asia | 47.1.4 |
 | Instagram | 457.0.0.55.73 |
 | YouTube | 21.47.483 |
+| Picsart | 31.1.6, 31.2.6 |
 
 ## Supports
 [![Discord Server](https://img.shields.io/badge/Join-Discord-5865F2.svg?logo=discord)](https://discord.gg/QWUrAA2mKq)  
@@ -162,4 +169,4 @@ or [Create an issue](https://github.com/NexAlloy/NexAlloy/issues/new/choose)
 [ReVanced](https://revanced.app): Continuing the legacy of Vanced at [revanced.app](https://revanced.app)
 
 [Metra TikTok patches](https://github.com/icysymmetra/tiktok-patches-for-morphe): TikTok patch behavior and fingerprints.  
-[rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches): MANGA Plus, 1.1.1.1 and Sticker.ly patch behavior and fingerprints.
+[rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches): MANGA Plus, 1.1.1.1, Sticker.ly, and Picsart patch research.

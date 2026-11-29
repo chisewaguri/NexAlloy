@@ -4,6 +4,7 @@ import io.github.nexalloy.hoodles.morphe.alltrails.AllTrailsPatches
 import io.github.nexalloy.morphe.instagram.InstagramPatches
 import io.github.nexalloy.morphe.mangaplus.MangaPlusPatches
 import io.github.nexalloy.morphe.music.YTMusicPatches
+import io.github.nexalloy.morphe.picsart.PicsartPatches
 import io.github.nexalloy.morphe.pixiv.PixivPatches
 import io.github.nexalloy.morphe.reddit.RedditPatches
 import io.github.nexalloy.morphe.stickerly.StickerlyPatches
@@ -33,6 +34,7 @@ val appPatchConfigurations = listOf(
     AppPatchInfo("1.1.1.1", "com.cloudflare.onedotonedotonedotone", WarpPatches),
     AppPatchInfo("Sticker.ly", "com.snowcorp.stickerly.android", StickerlyPatches),
     AppPatchInfo("pixiv", "jp.pxv.android", PixivPatches),
+    AppPatchInfo("Picsart", "com.picsart.studio", PicsartPatches),
 )
 
 val patchesByPackage = appPatchConfigurations.associate { it.packageName to it.patches }
