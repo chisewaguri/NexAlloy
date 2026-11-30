@@ -27,7 +27,7 @@
             android:title="ReVanced Patches">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://github.com/revanced/revanced-patches" />
+                android:data="https://gitlab.com/ReVanced/revanced-patches" />
         </Preference>
         <Preference
             android:summary="LGPL-3.0 license, LuckyPray"
