@@ -165,6 +165,13 @@ class AppPatchSettingsActivity : Activity() {
                 }
                 preferenceScreen = screen
                 screen.findPreference(POPULAR_PICKS_MIN_BOOKMARKS)?.dependency = "Free popular search"
+                // Disable home feed already empties Home, so the narrower home options have no effect.
+                (screen.findPreference("Disable home feed") as? CheckBoxPreference)?.let { hideHome ->
+                    hideHome.disableDependentsState = true
+                    for (key in listOf("Following-only home feed", "Disable home feed pagination")) {
+                        screen.findPreference(key)?.dependency = hideHome.key
+                    }
+                }
             }
         }
 

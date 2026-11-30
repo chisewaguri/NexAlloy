@@ -35,6 +35,15 @@ internal object HomeResponseFingerprint : Fingerprint(
     strings = listOf("feed_items", "auto_load_more_enabled", "more_available")
 )
 
+// Decides whether Home appends recommended posts after the organic feed ends.
+internal object FeedRecsTriggerFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "Z",
+    parameters = listOf("L", "L"),
+    strings = listOf("feed_recs"),
+    filters = listOf(methodCall(smali = "Ljava/util/concurrent/atomic/AtomicBoolean;->getAndSet(Z)Z"))
+)
+
 internal object ExploreResponseFingerprint : Fingerprint(
     name = "unsafeParseFromJson",
     strings = listOf("sectional_items", "clusters", "session_paging_token")

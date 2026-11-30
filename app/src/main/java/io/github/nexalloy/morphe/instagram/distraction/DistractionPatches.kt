@@ -8,11 +8,16 @@ import io.github.nexalloy.morphe.shared.distraction.withoutItems
 import io.github.nexalloy.patch
 import java.lang.reflect.Modifier
 
+private val BlockFeedRecommendations = patch {
+    FeedRecsTriggerFingerprint.hookMethod(XC_MethodReplacement.returnConstant(false))
+}
+
 internal val FollowingOnly = patch(
     name = "Following-only home feed",
-    description = "Requests the Following feed in place of Instagram's default home feed.",
+    description = "Shows posts from accounts you follow and stops when you're caught up, without suggested posts afterward.",
     use = false,
 ) {
+    dependsOn(BlockFeedRecommendations)
     val parameters = ::homeRequestParameters.field
     val constructors = parameters.declaringClass.declaredConstructors.filterNot { it.isSynthetic }
     check(constructors.isNotEmpty())
@@ -47,11 +52,11 @@ internal val LimitHomePagination = patch(
 
 internal val HideHomeFeed = patch(
     name = "Disable home feed",
-    description = "Removes the home feed's posts and stops pagination. Keeps Home available for Stories and DMs.",
+    description = "Shows no posts or suggested posts on Home. Stories and DMs stay available.",
     use = false,
 ) {
     val items = ::homeItems.field
-    dependsOn(LimitHomePagination)
+    dependsOn(LimitHomePagination, BlockFeedRecommendations)
     HomeResponseFingerprint.hookMethod {
         after { it.result?.let { response -> items.set(response, ArrayList<Any>()) } }
     }
