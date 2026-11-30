@@ -102,7 +102,7 @@ internal val HideSuggestedAccounts = patch(
 
 internal val HideReels = patch(
     name = "Hide Reels",
-    description = "Removes Reels from the tab bar, profile tabs and the home feed. Blocks dedicated Reels launchers.",
+    description = "Removes Reels from the tab bar, profile tabs and the home feed. Reels shared in DMs or by link open on their own, without scrolling to more.",
     use = false,
 ) {
     val clips = ::feedItemClips.field
@@ -113,9 +113,11 @@ internal val HideReels = patch(
         ?.single { it.type == productTypeOwner }?.apply { isAccessible = true }
     val tabs = ::navigationTabs.method
     val profileTabs = ProfileTabsFingerprint.method
-    val launchers = ::reelsLaunchers.dexMethodList.map { it.toMethod() }
-    check(launchers.isNotEmpty())
-    val routes = listOf(::clipsUrlHandler.method) + ::dedicatedClipsUrlHandlers.dexMethodList.map { it.toMethod() }
+    val tailLoadsDisabled = ::clipsViewerTailLoadsDisabled.field
+    val extraPagination = ::clipsViewerExtraPagination.fieldList
+    val config = tailLoadsDisabled.declaringClass
+    check(extraPagination.isNotEmpty() && extraPagination.all { it.declaringClass == config })
+    val routes = ::dedicatedClipsUrlHandlers.dexMethodList.map { it.toMethod() }
 
     filterHomeItems { item ->
         clips.get(item) != null || media.get(item)?.let { post ->
@@ -123,7 +125,16 @@ internal val HideReels = patch(
             owner != null && productType.invoke(owner) == "clips"
         } == true
     }
-    launchers.forEach { it.hookMethod(XC_MethodReplacement.returnConstant(null)) }
+    // Shared and DM Reels still open, but the viewer never loads more Reels around them.
+    config.declaredConstructors.filterNot { it.isSynthetic }.forEach { constructor ->
+        constructor.hookMethod {
+            after {
+                if (it.hasThrowable()) return@after
+                tailLoadsDisabled.setBoolean(it.thisObject, true)
+                extraPagination.forEach { field -> field.setBoolean(it.thisObject, false) }
+            }
+        }
+    }
     routes.forEach { route ->
         val dispatchesToActivity = Modifier.isStatic(route.modifiers)
         route.hookMethod {

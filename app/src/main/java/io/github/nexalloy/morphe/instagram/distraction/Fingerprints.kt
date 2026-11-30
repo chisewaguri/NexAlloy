@@ -5,29 +5,27 @@ import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.fieldAccess
 import io.github.nexalloy.morphe.findFieldDirect
+import io.github.nexalloy.morphe.findFieldFromToString
 import io.github.nexalloy.morphe.findFieldListDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.instanceOf
 import io.github.nexalloy.morphe.methodCall
 import io.github.nexalloy.morphe.opcodeEnum
-import io.github.nexalloy.morphe.returns
 import io.github.nexalloy.morphe.string
-import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.morphe.writeRegister
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.result.FieldData
 
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val MEDIA = "Lcom/instagram/feed/media/Media;"
-private const val CLIPS_URL_HANDLER = "clips/ClipsUrlHandlerActivity"
 private const val CLIPS_LANE_HANDLER = "clipslane/ClipsLaneUrlHandlerActivity"
 private val clipsHandlerPackages = listOf("com/instagram/clips/urlhandlers", "com/instagram/urlhandlers")
 private val dedicatedClipsHandlers = listOf(
     "clipschaining/IgClipsChainingUrlHandlerActivity", CLIPS_LANE_HANDLER, "clipsapp/ClipsAppUrlHandlerActivity"
 )
 internal val clipsUrlHandlerClasses = clipsHandlerPackages.flatMap { pkg ->
-    (dedicatedClipsHandlers + CLIPS_URL_HANDLER).map { "$pkg/$it".replace('/', '.') }
+    dedicatedClipsHandlers.map { "$pkg/$it".replace('/', '.') }
 }
 
 internal object HomeResponseFingerprint : Fingerprint(
@@ -173,30 +171,18 @@ internal object ProfileTabsFingerprint : Fingerprint(
     strings = listOf("profile_media_grid", "profile_clips", "profile_tagged_media_photos_of_you")
 )
 
-internal val reelsLaunchers = findMethodListDirect {
-    findMethod {
-        matcher {
-            returns("V")
-            strings("ClipsViewerLauncher.KEY_CONFIG")
-            addInvoke { name = "putParcelable" }
-        }
-    }.filter { method -> method.paramTypeNames.contains("com.instagram.clips.intf.ClipsViewerConfig") }
-}
+private object ClipsViewerConfigToStringFingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/clips/intf/ClipsViewerConfig;",
+    name = "toString",
+    strings = listOf("ClipsViewerConfig(clipsViewerSource=")
+)
 
-internal val clipsUrlHandler = findMethodDirect {
-    clipsHandlerPackages.firstNotNullOfOrNull { pkg ->
-        Fingerprint(
-            definingClass = "L$pkg/$CLIPS_URL_HANDLER;",
-            returnType = "V",
-            parameters = listOf("Landroid/os/Bundle;", "Landroid/os/Bundle;", "L"),
-            strings = listOf("ClipsUrlHandlerActivity")
-        ).matchAllOrNull()?.single()?.method
-    } ?: Fingerprint(
-        definingClass = "Lcom/instagram/urlhandler/MainSessionUrlHandlerActivity;",
-        returnType = "V",
-        parameters = listOf("Landroid/os/Bundle;", "Landroid/os/Bundle;", "L"),
-        strings = listOf("ClipsUrlHandlerActivity", "InstagramUrlLaunchConstants.EXTRA_SHOULD_PREFETCH_MAIN_FEED")
-    )()
+internal val clipsViewerTailLoadsDisabled = findFieldDirect {
+    ClipsViewerConfigToStringFingerprint().findFieldFromToString("shouldForceDisableTailLoads=")
+}
+internal val clipsViewerExtraPagination = findFieldListDirect {
+    val toString = ClipsViewerConfigToStringFingerprint()
+    listOf("enableClipsBackwardsPagination=", "enableClipsDualPagination=").map { toString.findFieldFromToString(it) }
 }
 
 internal val dedicatedClipsUrlHandlers = findMethodListDirect {
