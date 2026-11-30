@@ -25,6 +25,7 @@
         <package android:name="com.snowcorp.stickerly.android" />
         <package android:name="jp.pxv.android" />
         <package android:name="com.picsart.studio" />
+        <package android:name="com.lemon.lvoverseas" />
     </queries>
 
     <application
