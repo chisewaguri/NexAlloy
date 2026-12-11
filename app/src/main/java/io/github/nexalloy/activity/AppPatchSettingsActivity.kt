@@ -15,6 +15,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,10 +46,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -60,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -119,11 +127,21 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                     state = settingsState,
                     hasChanges = hasUnsavedRestart,
                     onBack = { finish() },
-                    onTogglePatch = { key, checked ->
+                    onUpdateBooleans = { updates ->
                         val prefs = remotePrefs ?: return@AppPatchSettingsScreen
                         val current = settingsState ?: return@AppPatchSettingsScreen
-                        settingsState = current.withBooleans(mapOf(key to checked))
-                        prefs.edit().putBoolean(key, checked).apply()
+                        val next = current.withBooleans(updates)
+                        settingsState = next
+                        val editor = prefs.edit()
+                        updates.forEach { (k, v) -> editor.putBoolean(k, v) }
+                        editor.apply()
+                        hasUnsavedRestart = true
+                    },
+                    onUpdateString = { key, value ->
+                        val prefs = remotePrefs ?: return@AppPatchSettingsScreen
+                        val current = settingsState ?: return@AppPatchSettingsScreen
+                        settingsState = current.withString(key, value)
+                        prefs.edit().putString(key, value).apply()
                         hasUnsavedRestart = true
                     },
                     onResetDefaults = {
@@ -216,7 +234,8 @@ private fun AppPatchSettingsScreen(
     state: SettingsState?,
     hasChanges: Boolean,
     onBack: () -> Unit,
-    onTogglePatch: (String, Boolean) -> Unit,
+    onUpdateBooleans: (Map<String, Boolean>) -> Unit,
+    onUpdateString: (String, String) -> Unit,
     onResetDefaults: () -> Unit,
     onDisableAll: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -226,6 +245,7 @@ private fun AppPatchSettingsScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeChoice by remember { mutableStateOf<SettingItem.Choice?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
 
     BackHandler(enabled = searchOpen) {
@@ -238,7 +258,13 @@ private fun AppPatchSettingsScreen(
         val q = searchQuery.trim().lowercase()
         sections.mapNotNull { section ->
             val visibleItems = section.items.filter { item ->
-                q.isEmpty() || item.title.lowercase().contains(q) || item.description.lowercase().contains(q)
+                if (!item.visibleWhen(state)) return@filter false
+                if (q.isEmpty()) return@filter true
+                item.title.lowercase().contains(q) ||
+                    item.description.lowercase().contains(q) ||
+                    (item is SettingItem.ModeSelector && item.options.any {
+                        it.label.lowercase().contains(q) || it.description.lowercase().contains(q)
+                    })
             }
             if (visibleItems.isEmpty()) null else section.copy(items = visibleItems)
         }
@@ -455,10 +481,10 @@ private fun AppPatchSettingsScreen(
                 }
 
                 filteredSections.forEach { section ->
-                    item(key = "section_${section.titleRes}") {
+                    item(key = "section_${section.title}") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = stringResource(section.titleRes),
+                                text = section.title,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(start = 4.dp),
@@ -472,16 +498,35 @@ private fun AppPatchSettingsScreen(
                                         if (index > 0) {
                                             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                                         }
-                                        ToggleRow(
-                                            item = item,
-                                            checked = state.bool(item.key, item.defaultValue),
-                                            onCheckedChange = { checked ->
-                                                haptic.performHapticFeedback(
-                                                    if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
-                                                )
-                                                onTogglePatch(item.key, checked)
-                                            },
-                                        )
+                                        val enabled = item.enabledWhen(state)
+                                        when (item) {
+                                            is SettingItem.ModeSelector -> ModeSelectorRow(
+                                                item = item,
+                                                state = state,
+                                                enabled = enabled,
+                                                onSelect = { modeId ->
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    onUpdateBooleans(item.writeSelected(modeId))
+                                                },
+                                            )
+                                            is SettingItem.Toggle -> ToggleRow(
+                                                item = item,
+                                                checked = state.bool(item.key, item.defaultValue),
+                                                enabled = enabled,
+                                                onCheckedChange = { checked ->
+                                                    haptic.performHapticFeedback(
+                                                        if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                                    )
+                                                    onUpdateBooleans(mapOf(item.key to checked))
+                                                },
+                                            )
+                                            is SettingItem.Choice -> ChoiceRow(
+                                                item = item,
+                                                selectedValue = state.string(item.key, item.defaultValue),
+                                                enabled = enabled,
+                                                onClick = { activeChoice = item },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -506,18 +551,115 @@ private fun AppPatchSettingsScreen(
             }
         }
     }
+
+    activeChoice?.let { choice ->
+        val currentValue = state?.string(choice.key, choice.defaultValue) ?: choice.defaultValue
+        AlertDialog(
+            onDismissRequest = { activeChoice = null },
+            title = { Text(choice.title) },
+            text = {
+                Column {
+                    choice.options.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    onUpdateString(choice.key, option.value)
+                                    activeChoice = null
+                                }
+                                .padding(horizontal = 4.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = option.value == currentValue,
+                                onClick = null,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = option.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { activeChoice = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ModeSelectorRow(
+    item: SettingItem.ModeSelector,
+    state: SettingsState,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    val selectedId = item.readSelected(state)
+    val selectedOption = item.options.find { it.id == selectedId } ?: item.options.first()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(Modifier.height(10.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            item.options.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option.id == selectedId,
+                    onClick = { if (enabled) onSelect(option.id) },
+                    enabled = enabled,
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = item.options.size),
+                    label = {
+                        Text(
+                            text = option.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
+        }
+        if (selectedOption.description.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = selectedOption.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable
 private fun ToggleRow(
-    item: PatchToggle,
+    item: SettingItem.Toggle,
     checked: Boolean,
+    enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .alpha(if (enabled) 1f else 0.5f)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -540,6 +682,53 @@ private fun ToggleRow(
         Switch(
             checked = checked,
             onCheckedChange = null,
+            enabled = enabled,
         )
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    item: SettingItem.Choice,
+    selectedValue: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val selectedLabel = item.options.find { it.value == selectedValue }?.label ?: selectedValue
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            if (item.description.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = item.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Text(
+                text = selectedLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
     }
 }

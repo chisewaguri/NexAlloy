@@ -96,7 +96,7 @@ private val openSourceLicenses = listOf(
     LicenseEntry("Morphe Patches", "GNU General Public License v3.0", "https://github.com/MorpheApp/morphe-patches"),
     LicenseEntry("hoodles Morphe Patches", "GNU General Public License v3.0", "https://github.com/hoo-dles/morphe-patches"),
     LicenseEntry("Morphe Patcher", "GNU General Public License v3.0", "https://github.com/MorpheApp/morphe-patcher"),
-    LicenseEntry("ReVanced Patches", "GNU General Public License v3.0", "https://github.com/revanced/revanced-patches"),
+    LicenseEntry("ReVanced Patches", "GNU General Public License v3.0", "https://gitlab.com/ReVanced/revanced-patches"),
     LicenseEntry("Piko", "GNU General Public License v3.0", PIKO_PROJECT_URL),
     LicenseEntry("Piko Patches Library", "GNU General Public License v3.0 or later", "https://github.com/crimera/piko-patches-library"),
     LicenseEntry("DexKit", "LGPL-3.0 license, LuckyPray", "https://github.com/LuckyPray/DexKit"),
