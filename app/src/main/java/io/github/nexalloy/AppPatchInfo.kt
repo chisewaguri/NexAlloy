@@ -2,6 +2,7 @@ package io.github.nexalloy
 
 import android.content.Context
 import io.github.nexalloy.hoodles.morphe.alltrails.AllTrailsPatches
+import io.github.nexalloy.morphe.capcut.CapCutPatches
 import io.github.nexalloy.morphe.instagram.InstagramPatches
 import io.github.nexalloy.morphe.mangaplus.MangaPlusPatches
 import io.github.nexalloy.morphe.music.YTMusicPatches
@@ -60,6 +61,7 @@ val appPatchConfigurations = listOf(
     AppPatchInfo("Sticker.ly", "com.snowcorp.stickerly.android", StickerlyPatches),
     AppPatchInfo("pixiv", "jp.pxv.android", PixivPatches),
     AppPatchInfo("Picsart", "com.picsart.studio", PicsartPatches),
+    AppPatchInfo("CapCut", "com.lemon.lvoverseas", CapCutPatches),
 )
 
 internal val appPatchesByPackage = appPatchConfigurations.associateBy { it.packageName }
