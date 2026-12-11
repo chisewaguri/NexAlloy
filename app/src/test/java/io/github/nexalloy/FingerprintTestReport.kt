@@ -46,6 +46,7 @@ object FingerprintTestReport {
         path.name.startsWith("jp.pxv.android") -> "pixiv"
         path.name.startsWith("com.picsart.studio") -> "picsart"
         path.name.startsWith("com.lemon.lvoverseas") -> "capcut"
+        path.name.startsWith("com.strava") -> "strava"
         else -> null
     }
 

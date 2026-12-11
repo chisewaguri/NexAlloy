@@ -235,15 +235,19 @@ class FingerprintsKtTest(val apkPath: Path) {
     fun fingerprintTest(): Iterator<DynamicTest> {
         val app = FingerprintTestReport.appFor(apkPath) ?: return emptyList<DynamicTest>().iterator()
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
-        val roots = if (app == "youtube" || app == "music") listOf(app, "shared") else listOf(app)
+        val roots = when (app) {
+            "youtube", "music" -> listOf("morphe.$app", "morphe.shared")
+            "strava" -> listOf("revanced.$app")
+            else -> listOf("morphe.$app")
+        }
         return roots.flatMap { root ->
-            val packageName = "io.github.nexalloy.morphe.$root"
+            val packageName = "io.github.nexalloy.$root"
             val packages = fingerprints.computeIfAbsent(packageName, ::discover)
             check(packages.isNotEmpty()) { "No fingerprints found under $packageName" }
             packages.map { (name, finders) ->
                 val group = FingerprintTestReport.Group(name)
                 report.groups.add(group)
-                val category = name.removePrefix(packageName).removePrefix(".").ifEmpty { root }
+                val category = name.removePrefix(packageName).removePrefix(".").ifEmpty { root.substringAfterLast('.') }
                 DynamicTest.dynamicTest(category) { testFingerprints(app, group, finders) }
             }
         }.iterator()
