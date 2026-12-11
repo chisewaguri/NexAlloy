@@ -272,3 +272,10 @@ internal val lithoLayoutText = findFieldDirect {
 internal val renderNextTextLayouts = findMethodListDirect {
     RenderNextTextLayoutMaxLinesFingerprint.matchAll().map { it.method }
 }
+
+internal val watchNextItemSectionField = findFieldDirect {
+    watchNextRowsMatch().instructionMatches.last().instruction.fieldRef!!
+}
+internal val watchNextSectionIdentifierField = findFieldDirect {
+    RelatedItemSectionFingerprint.instructionMatches[1].instruction.fieldRef!!
+}

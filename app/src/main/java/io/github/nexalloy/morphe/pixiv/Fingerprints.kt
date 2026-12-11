@@ -1,13 +1,16 @@
 package io.github.nexalloy.morphe.pixiv
 
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.fieldAccess
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.methodCall
+import io.github.nexalloy.morphe.opcode
 import org.luckypray.dexkit.result.FieldUsingType
 
 private const val OAUTH_USER = "Ljp/pxv/android/domain/auth/entity/OAuthUser;"
+private const val HOME_ILLUSTS = "Ljp/pxv/android/data/home/remote/dto/HomeIllustsResponse;"
 
 internal object OAuthUserIsPremiumFingerprint : Fingerprint(
     definingClass = OAUTH_USER,
@@ -57,6 +60,7 @@ internal object PreviewResponseBodyFactoryFingerprint : Fingerprint(
     returnType = "Lokhttp3/ResponseBody;",
     parameters = listOf("Ljava/lang/String;", "Lokhttp3/MediaType;"),
 )
+
 
 
 internal object HomeIllustrationsFingerprint : Fingerprint(

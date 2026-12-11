@@ -37,6 +37,7 @@ object FingerprintTestReport {
         path.name.startsWith("com.google.android.apps.youtube.music") -> "music"
         path.name.startsWith("com.reddit.frontpage") -> "reddit"
         path.name.startsWith("com.twitter.android") -> "newx"
+        path.name.startsWith("com.instagram.android") -> "instagram"
         path.name.startsWith("com.ss.android.ugc.trill") ||
             path.name.startsWith("com.zhiliaoapp.musically") -> "tiktok"
         path.name.startsWith("jp.co.shueisha.mangaplus") -> "mangaplus"

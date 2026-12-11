@@ -11,17 +11,16 @@ import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 
-val DisableShortsResumingOnStartup = patch(
-    name = "Disable Shorts resuming on startup",
-    description = "Adds an option to disable Shorts from resuming on app startup when Shorts were last being watched.",
-) {
+@Volatile
+internal var blockShortsResume = false
+
+private fun allowShortsResume(original: Boolean) =
+    !blockShortsResume && DisableShortsResumingOnStartupPatch.disableShortsResumingOnStartup(original)
+
+internal val ShortsResumeHook = patch {
     dependsOn(VersionCheck)
 
-    PreferenceScreen.SHORTS.addPreferences(
-        SwitchPreference("morphe_disable_shorts_resuming_on_startup"),
-    )
-
-    val override = DisableShortsResumingOnStartupPatch::disableShortsResumingOnStartup
+    val override = ::allowShortsResume
     if (is_21_03_or_greater) {
         val fingerprint = if (is_21_41_or_greater) UserWasInShortsEvaluateFingerprint
             else if (is_21_30_or_greater) UserWasInShortsEvaluateLegacy2130Fingerprint
@@ -46,4 +45,14 @@ val DisableShortsResumingOnStartup = patch(
 
     // 21.30+ inlines the flag lookup and must patch ~2 places.
     insertLiteralOverride(45358360L, override)
+}
+
+val DisableShortsResumingOnStartup = patch(
+    name = "Disable Shorts resuming on startup",
+    description = "Adds an option to disable Shorts from resuming on app startup when Shorts were last being watched.",
+) {
+    dependsOn(ShortsResumeHook)
+    PreferenceScreen.SHORTS.addPreferences(
+        SwitchPreference("morphe_disable_shorts_resuming_on_startup"),
+    )
 }
