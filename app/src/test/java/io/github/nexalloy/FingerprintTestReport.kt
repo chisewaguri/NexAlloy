@@ -45,6 +45,7 @@ object FingerprintTestReport {
         path.name.startsWith("com.snowcorp.stickerly.android") -> "stickerly"
         path.name.startsWith("jp.pxv.android") -> "pixiv"
         path.name.startsWith("com.picsart.studio") -> "picsart"
+        path.name.startsWith("com.lemon.lvoverseas") -> "capcut"
         else -> null
     }
 
