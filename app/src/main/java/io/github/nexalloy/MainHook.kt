@@ -12,6 +12,8 @@ import io.github.nexalloy.common.CHECK_BETA_UPDATES
 import io.github.nexalloy.common.UpdateChecker
 import io.github.nexalloy.morphe.ResourceFinder
 import io.github.nexalloy.morphe.resourceMappings
+import io.github.nexalloy.revanced.googlephotos.misc.features.SpoofFeaturesPatch
+import io.github.nexalloy.revanced.googlephotos.misc.features.installGooglePhotosSpoof
 
 class MainHook : XposedModule() {
     lateinit var param: PackageReadyParam
@@ -35,6 +37,18 @@ class MainHook : XposedModule() {
         }
         if (!shouldHook(param.packageName)) return
         this.param = param
+
+        // Spoof Build and PackageManager before ContentProviders and Application.attachBaseContext run.
+        if (param.packageName == "com.google.android.apps.photos") {
+            val enabled = runCatching {
+                getRemotePreferences(param.packageName)
+                    .getBoolean(SpoofFeaturesPatch.name, SpoofFeaturesPatch.use)
+            }.getOrDefault(SpoofFeaturesPatch.use)
+            if (enabled) {
+                runCatching { installGooglePhotosSpoof(param.classLoader) }
+                    .onFailure { XposedBridge.log(it) }
+            }
+        }
 
         val patchesReleaseVersion = if (param.packageName == "com.twitter.android") {
             BuildConfig.PIKO_PATCH_VERSION
