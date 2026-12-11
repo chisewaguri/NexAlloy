@@ -73,24 +73,36 @@ internal val PendingProfileTab = findFieldDirect {
     pending
 }
 
-internal object ProfileTimelineRenderer : Fingerprint(
-    definingClass = "Lcom/x/urt/ui/",
-    isStatic = true,
-    returnType = "V",
-    // NexAlloy: 12.48 inserts a flow before the lazy-list state. The renderer still builds the same content lambda.
-    custom = { paramCount(28, 29) },
-    filters = listOf(
-        methodCall(
-            definingClass = "Lcom/x/urt/ui/",
-            name = "<init>",
-            parameters = listOf(
-                FUNCTION3, PAGING, IMMUTABLE_COLLECTIONS, PAGING, "Landroidx/compose/runtime/internal/",
-                "${MODEL}timelines/", "Lcom/x/urt/scroll/", FUNCTION2, FUNCTION1, FUNCTION3,
-                FUNCTION1, "Z", FUNCTION2, FUNCTION2, "Lcom/x/urt/", "Lcom/x/performance/", "Z",
-            ),
+// NexAlloy: 12.48 inserts a flow before the lazy-list state, and 12.50 adds a boolean and a Lazy capture
+// to the inner content lambda. Match both 17- and 18-parameter lambda constructors.
+internal val ProfileTimelineRenderer = findMethodDirect {
+    listOf(
+        listOf(
+            FUNCTION3, PAGING, IMMUTABLE_COLLECTIONS, PAGING, "Landroidx/compose/runtime/internal/",
+            "${MODEL}timelines/", "Lcom/x/urt/scroll/", FUNCTION2, FUNCTION1, FUNCTION3,
+            FUNCTION1, "Z", "Lkotlin/Lazy;", FUNCTION2, FUNCTION2, "Lcom/x/urt/", "Lcom/x/performance/", "Z",
         ),
-    ),
-)
+        listOf(
+            FUNCTION3, PAGING, IMMUTABLE_COLLECTIONS, PAGING, "Landroidx/compose/runtime/internal/",
+            "${MODEL}timelines/", "Lcom/x/urt/scroll/", FUNCTION2, FUNCTION1, FUNCTION3,
+            FUNCTION1, "Z", FUNCTION2, FUNCTION2, "Lcom/x/urt/", "Lcom/x/performance/", "Z",
+        ),
+    ).firstNotNullOf { ctorParams ->
+        Fingerprint(
+            definingClass = "Lcom/x/urt/ui/",
+            isStatic = true,
+            returnType = "V",
+            custom = { paramCount(28, 30) },
+            filters = listOf(
+                methodCall(
+                    definingClass = "Lcom/x/urt/ui/",
+                    name = "<init>",
+                    parameters = ctorParams,
+                ),
+            ),
+        ).matchAllOrNull()?.singleOrNull()?.method
+    }
+}
 
 internal object ComposeGalleryView : Fingerprint(
     definingClass = "Landroidx/compose/ui/viewinterop/",

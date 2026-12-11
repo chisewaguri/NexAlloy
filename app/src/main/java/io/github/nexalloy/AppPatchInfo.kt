@@ -32,7 +32,7 @@ val appPatchConfigurations = listOf(
     AppPatchInfo("Threads", "com.instagram.barcelona", MetaPatches),
     AppPatchInfo("Strava", "com.strava", StravaPatches),
     AppPatchInfo("AllTrails", "com.alltrails.alltrails", AllTrailsPatches),
-    AppPatchInfo("X (12.48.1-prod.01)", "com.twitter.android", NewXPatches),
+    AppPatchInfo("X (12.50.0-prod.01)", "com.twitter.android", NewXPatches),
     AppPatchInfo("MANGA Plus", "jp.co.shueisha.mangaplus", MangaPlusPatches),
     AppPatchInfo("1.1.1.1", "com.cloudflare.onedotonedotonedotone", WarpPatches),
     AppPatchInfo("Sticker.ly", "com.snowcorp.stickerly.android", StickerlyPatches),

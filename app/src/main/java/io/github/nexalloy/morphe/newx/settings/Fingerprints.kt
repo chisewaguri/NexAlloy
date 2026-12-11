@@ -96,11 +96,19 @@ internal object DrawerFooterRow : Fingerprint(
     parameters = listOf(ICON, DRAWER, FUNCTION, STRING, MODIFIER, COMPOSER, "I"),
 )
 
-internal object DrawerMenu : Fingerprint(
-    definingClass = DRAWER,
-    returnType = "V",
-    parameters = listOf("Lcom/x/main/api/landing/", DRAWER, STRING, DRAWER, "Lcom/x/main/api/landing/", "Lcom/x/main/api/landing/", "Z", "Z", FUNCTION, FUNCTION, FUNCTION, COMPOSER, "I"),
-)
+// NexAlloy: 12.50 adds a third boolean parameter to the drawer menu composable.
+internal val DrawerMenu = findMethodDirect {
+    listOf(
+        listOf("Lcom/x/main/api/landing/", DRAWER, STRING, DRAWER, "Lcom/x/main/api/landing/", "Lcom/x/main/api/landing/", "Z", "Z", "Z", FUNCTION, FUNCTION, FUNCTION, COMPOSER, "I"),
+        listOf("Lcom/x/main/api/landing/", DRAWER, STRING, DRAWER, "Lcom/x/main/api/landing/", "Lcom/x/main/api/landing/", "Z", "Z", FUNCTION, FUNCTION, FUNCTION, COMPOSER, "I"),
+    ).firstNotNullOf { params ->
+        Fingerprint(
+            definingClass = DRAWER,
+            returnType = "V",
+            parameters = params,
+        ).matchAllOrNull()?.singleOrNull()?.method
+    }
+}
 
 internal object DrawerFooter : Fingerprint(
     definingClass = DRAWER,
