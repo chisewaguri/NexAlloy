@@ -291,17 +291,21 @@ class FingerprintsKtTest(val apkPath: Path) {
         val app = FingerprintTestReport.appFor(apkPath) ?: return emptyList<DynamicTest>().iterator()
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
 
-        fun findFingerprintPackages(rootPackage:String): MutableList<String> =
-            Files.walk(Path(rootPackage))
+        fun findFingerprintPackages(rootPackage: String): MutableList<String> {
+            val root = Path(rootPackage)
+            if (!Files.exists(root)) return mutableListOf()
+            return Files.walk(root)
                 .filter { Files.isRegularFile(it) && it.fileName.toString() == "Fingerprints.kt" }
                 .map {
                     // drop src/main/java, drop filename → package name
                     it.parent.invariantSeparatorsPathString.split("/").drop(3)
                         .joinToString(".")
                 }.toList().toMutableList()
+        }
 
-        val packageNames =
-            findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/$app")
+        val packageNames = findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/$app").apply {
+            addAll(findFingerprintPackages("src/main/java/io/github/nexalloy/revanced/$app"))
+        }
 
         // Add shared fingerprints packages.
         if (app == "youtube"  || app == "music"){
