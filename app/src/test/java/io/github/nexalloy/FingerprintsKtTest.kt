@@ -305,6 +305,9 @@ class FingerprintsKtTest(val apkPath: Path) {
 
         val packageNames = findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/$app").apply {
             addAll(findFingerprintPackages("src/main/java/io/github/nexalloy/revanced/$app"))
+            if (app == "instagram") {
+                addAll(findFingerprintPackages("src/main/java/io/github/nexalloy/revanced/meta"))
+            }
         }
 
         // Add shared fingerprints packages.
