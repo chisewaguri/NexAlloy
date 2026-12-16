@@ -237,7 +237,8 @@ class FingerprintsKtTest(val apkPath: Path) {
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
         val roots = when (app) {
             "youtube", "music" -> listOf("morphe.$app", "morphe.shared")
-            "strava" -> listOf("revanced.$app")
+            "strava", "googlephotos" -> listOf("revanced.$app")
+            "instagram" -> listOf("morphe.$app", "revanced.meta")
             else -> listOf("morphe.$app")
         }
         return roots.flatMap { root ->
