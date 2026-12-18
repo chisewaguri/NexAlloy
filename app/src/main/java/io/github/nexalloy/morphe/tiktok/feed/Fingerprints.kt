@@ -334,9 +334,10 @@ internal object SeriesInnerFeedSyncAdConfFingerprint : Fingerprint(
     strings = listOf("syncConf: enabled=", " reqSecond="),
 )
 
+// NexAlloy: 48.2 adds a second callback parameter after the existing listener.
 internal object SeriesInnerFeedOnRealtimeAdResultFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(AWEME, AWEME, "Ljava/lang/Integer;", "Ljava/util/Map;", "L"),
+    custom = { paramCount(5, 6) },
     strings = listOf("[onRealtimeAdResult] enter triggerAid=", "trigger_episode_missing"),
 )
 
