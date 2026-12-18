@@ -13,8 +13,8 @@ import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.shared.distraction.withoutItems
 import io.github.nexalloy.morphe.shared.misc.litho.filter.addLithoFilter
-import io.github.nexalloy.morphe.youtube.interaction.downloads.GeneratedRegistryFingerprint
-import io.github.nexalloy.morphe.youtube.interaction.downloads.ProtobufClassParseByteArrayWithRegistryFingerprint
+import io.github.nexalloy.morphe.shared.misc.proto.GeneratedRegistryFingerprint
+import io.github.nexalloy.morphe.shared.misc.proto.ProtobufClassParseByteArrayWithRegistryFingerprint
 import io.github.nexalloy.morphe.youtube.layout.playlistautoplay.navigationIntentHook
 import io.github.nexalloy.morphe.youtube.layout.shortsnoresume.ShortsResumeHook
 import io.github.nexalloy.morphe.youtube.layout.shortsnoresume.blockShortsResume
