@@ -146,6 +146,18 @@ internal object BusinessManagerGetVipState : Fingerprint(
     parameters = emptyList(),
 )
 
+// 20.7.0 replaced the separate VIP level checks below with this one.
+@RequireAppVersion(minVersion = "20.7.0")
+internal object BusinessManagerHasRight : Fingerprint(
+    definingClass = BUSINESS_MANAGER,
+    returnType = "Z",
+    parameters = listOf(
+        "Lcom/lemon/lv/clipmonetize/data/RightType;",
+        "Lcom/lemon/lv/clipmonetize/data/RightLevel;",
+    ),
+)
+
+@RequireAppVersion(maxVersion = "20.6.99")
 internal object BusinessManagerIsAnyVip : Fingerprint(
     definingClass = BUSINESS_MANAGER,
     returnType = "Z",
@@ -155,6 +167,7 @@ internal object BusinessManagerIsAnyVip : Fingerprint(
     ),
 )
 
+@RequireAppVersion(maxVersion = "20.6.99")
 internal object BusinessManagerIsSvip : Fingerprint(
     definingClass = BUSINESS_MANAGER,
     returnType = "Z",
@@ -165,6 +178,7 @@ internal object BusinessManagerIsSvip : Fingerprint(
     ),
 )
 
+@RequireAppVersion(maxVersion = "20.6.99")
 internal object BusinessManagerIsSsvip : Fingerprint(
     definingClass = BUSINESS_MANAGER,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),

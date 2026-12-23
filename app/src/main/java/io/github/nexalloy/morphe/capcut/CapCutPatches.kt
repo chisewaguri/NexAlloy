@@ -44,6 +44,12 @@ val UnlockPremium = patch(
     UserDetailInfoIsVipUser.memberOrNull?.hookMethod(returnConstant(true))
     UserDetailInfoGetFlag.memberOrNull?.hookMethod(returnConstant(true))
     VipStateIsAnyVip.memberOrNull?.hookMethod(returnConstant(true))
+    BusinessManagerHasRight.memberOrNull?.hookMethod {
+        before {
+            // A team right describes the workspace, not the account's subscription.
+            if ((it.args[0] as Enum<*>).name != "teams") it.result = true
+        }
+    }
     BusinessManagerIsAnyVip.memberOrNull?.hookMethod(returnConstant(true))
     BusinessManagerIsSvip.memberOrNull?.hookMethod(returnConstant(true))
     BusinessManagerIsSsvip.memberOrNull?.hookMethod(returnConstant(true))
