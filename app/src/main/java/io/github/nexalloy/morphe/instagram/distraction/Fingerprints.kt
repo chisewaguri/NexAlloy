@@ -20,7 +20,9 @@ import org.luckypray.dexkit.result.FieldData
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val MEDIA = "Lcom/instagram/feed/media/Media;"
 private const val CLIPS_LANE_HANDLER = "clipslane/ClipsLaneUrlHandlerActivity"
-private val clipsHandlerPackages = listOf("com/instagram/clips/urlhandlers", "com/instagram/urlhandlers")
+private val clipsHandlerPackages = listOf(
+    "com/instagram/clips/urlhandlers", "com/instagram/urlhandlers", "instagram/features/clips/urlhandlers"
+)
 private val dedicatedClipsHandlers = listOf(
     "clipschaining/IgClipsChainingUrlHandlerActivity", CLIPS_LANE_HANDLER, "clipsapp/ClipsAppUrlHandlerActivity"
 )
@@ -65,7 +67,7 @@ internal object ExploreViewCreatedFingerprint : Fingerprint(
 
 internal object ExploreResponseFingerprint : Fingerprint(
     name = "unsafeParseFromJson",
-    strings = listOf("sectional_items", "clusters", "session_paging_token")
+    strings = listOf("clusters", "session_paging_token")
 )
 
 private fun responseField(parser: Fingerprint, key: String, type: String, opcode: Opcode) =
@@ -74,8 +76,25 @@ private fun responseField(parser: Fingerprint, key: String, type: String, opcode
             classFingerprint = parser,
             name = "unsafeParseFromJson",
             filters = listOf(string(key), fieldAccess(type = type, opcode = opcode, location = MatchAfterWithin(45)))
-        ).instructionMatches.last().instruction.fieldRef!!
+        ).matchAllOrNull()?.single()?.instructionMatches?.last()?.instruction?.fieldRef
+            ?: encodedResponseField(parser, key, type, opcode)
     }
+
+// Some builds load a JSON key from an obfuscated string table instead of a string constant.
+// The table can hold strings DexKit cannot decode, so find the table by key and the field by the call.
+context(dexkit: DexKitBridge)
+private fun encodedResponseField(parser: Fingerprint, key: String, type: String, opcode: Opcode): FieldData {
+    val code = parser().instructions
+    val tables = Fingerprint(isStatic = true, returnType = "Ljava/lang/String;", parameters = listOf("I"), strings = listOf(key))
+        .matchAll().map { it.method.descriptor }
+    return code.mapIndexedNotNull { index, call ->
+        if (call.methodRef?.descriptor !in tables) return@mapIndexedNotNull null
+        code.drop(index).take(46).firstOrNull { it.opcodeEnum in fieldWrites }
+            ?.takeIf { it.opcodeEnum == opcode && it.fieldRef?.typeSign == type }?.fieldRef
+    }.distinctBy { it.descriptor }.single()
+}
+
+private val fieldWrites = setOf(Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN)
 
 internal val homeItems = responseField(HomeResponseFingerprint, "feed_items", "Ljava/util/List;", Opcode.IPUT_OBJECT)
 internal val homeMoreAvailable = responseField(HomeResponseFingerprint, "more_available", "Z", Opcode.IPUT_BOOLEAN)
@@ -255,10 +274,7 @@ internal val dedicatedClipsUrlHandlers = findMethodListDirect {
                 definingClass = "Lcom/instagram/urlhandler/UserSessionUrlHandlerActivity;",
                 isStatic = true,
                 returnType = "V",
-                parameters = listOf(
-                    "Lcom/instagram/base/activity/BaseFragmentActivity;", SESSION,
-                    "Ljava/lang/Object;", "Landroid/os/Bundle;"
-                ),
+                parameters = listOf("L", SESSION, "L", "Landroid/os/Bundle;"),
                 filters = listOf(instanceOf("Lcom/instagram/clips/urlhandlers/$CLIPS_LANE_HANDLER;"))
             ).match().method
         }
