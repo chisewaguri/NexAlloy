@@ -19,12 +19,13 @@ import org.luckypray.dexkit.result.FieldData
 
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val MEDIA = "Lcom/instagram/feed/media/Media;"
-private const val CLIPS_LANE_HANDLER = "clipslane/ClipsLaneUrlHandlerActivity"
 private val clipsHandlerPackages = listOf(
     "com/instagram/clips/urlhandlers", "com/instagram/urlhandlers", "instagram/features/clips/urlhandlers"
 )
 private val dedicatedClipsHandlers = listOf(
-    "clipschaining/IgClipsChainingUrlHandlerActivity", CLIPS_LANE_HANDLER, "clipsapp/ClipsAppUrlHandlerActivity"
+    "clipschaining/IgClipsChainingUrlHandlerActivity",
+    "clipslane/ClipsLaneUrlHandlerActivity",
+    "clipsapp/ClipsAppUrlHandlerActivity"
 )
 internal val clipsUrlHandlerClasses = clipsHandlerPackages.flatMap { pkg ->
     dedicatedClipsHandlers.map { "$pkg/$it".replace('/', '.') }
@@ -268,15 +269,13 @@ internal val dedicatedClipsUrlHandlers = findMethodListDirect {
                 returnType = "V",
                 parameters = listOf("Landroid/os/Bundle;", "Landroid/os/Bundle;", SESSION)
             ).matchAllOrNull()?.single()?.method
-        } ?: run {
-            check(handler == CLIPS_LANE_HANDLER)
+        } ?: clipsHandlerPackages.firstNotNullOf { pkg ->
+            // R8 can merge a handler into its base activity, which then dispatches on the instance type.
             Fingerprint(
                 definingClass = "Lcom/instagram/urlhandler/UserSessionUrlHandlerActivity;",
-                isStatic = true,
                 returnType = "V",
-                parameters = listOf("L", SESSION, "L", "Landroid/os/Bundle;"),
-                filters = listOf(instanceOf("Lcom/instagram/clips/urlhandlers/$CLIPS_LANE_HANDLER;"))
-            ).match().method
+                filters = listOf(instanceOf("L$pkg/$handler;"))
+            ).matchAllOrNull()?.single()?.method
         }
     }
 }
