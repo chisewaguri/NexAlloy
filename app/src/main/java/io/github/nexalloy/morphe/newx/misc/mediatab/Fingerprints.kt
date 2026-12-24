@@ -19,6 +19,7 @@ import io.github.nexalloy.morphe.findClassDirect
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.methodCall
+import io.github.nexalloy.morphe.newx.misc.canonicalurls.PostLinkClick
 import io.github.nexalloy.morphe.newx.models.constructorFields
 import io.github.nexalloy.morphe.newx.timeline.NewXTimelineSuccessFingerprint
 import io.github.nexalloy.morphe.opcodeEnum
@@ -193,20 +194,6 @@ private fun DexKitBridge.resolvePaddingAccessor(index: Int): MethodData {
     }
 }
 
-private object PostActionDispatcher : Fingerprint(
-    definingClass = URT_POST,
-    name = "invoke",
-    parameters = listOf(OBJECT),
-    returnType = OBJECT,
-    filters = listOf(
-        methodCall(
-            definingClass = URT_POST,
-            parameters = listOf("L", MODEL, "L", "L", "L", "L", "L"),
-            returnType = "V",
-        ),
-    ),
-)
-
 private val intLikePrimitives = setOf("Z", "B", "S", "C", "I")
 private val navigationOpcodes = setOf(
     Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE,
@@ -244,7 +231,8 @@ private fun MethodData.resolveViewerFlags(constructor: MethodData): Int {
 }
 
 internal val nativePhotoViewerTarget: DexKitBridge.() -> NativePhotoViewerTarget = {
-    val host = PostActionDispatcher.instructionMatches.single().instruction.methodRef!!
+    // Link clicks and media clicks share one post action dispatcher.
+    val host = PostLinkClick()
     val post = host.paramTypes[1]
     val code = host.instructions
     val allocations = code.filter { it.opcodeEnum == Opcode.NEW_INSTANCE }

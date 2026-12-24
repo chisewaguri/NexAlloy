@@ -64,7 +64,18 @@ internal fun MethodData.receiverFields(read: InstructionData): List<FieldData> {
     var current = read
     val fields = mutableListOf<FieldData>()
     while (!registerFlow.isReceiverAt(current, current.register(1))) {
-        current = registerFlow.sourceAt(current, current.register(1))!!
+        val owner = current.register(1)
+        val source = registerFlow.sourceAt(current, owner)
+        if (source?.fieldRef != null) {
+            current = source
+            fields += source.fieldRef!!
+            continue
+        }
+        // R8 can keep a trivial getter instead of inlining its field read.
+        val call = registerFlow.producerAt(current, owner)!!
+        fields += call.methodRef!!.instructions.single { it.fieldRef != null }.fieldRef!!
+        if (registerFlow.isReceiverAt(call, call.register(0))) break
+        current = registerFlow.sourceAt(call, call.register(0))!!
         fields += current.fieldRef!!
     }
     return fields.reversed()

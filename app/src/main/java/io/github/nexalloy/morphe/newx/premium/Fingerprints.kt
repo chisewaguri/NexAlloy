@@ -24,15 +24,11 @@ internal fun homeNavStateParameterIndex(parameters: List<String>): Int? {
     return states.firstOrNull()
 }
 
-private object NewXHomeTabbedScaffoldClassFingerprint : Fingerprint(
-    definingClass = TABBED,
-    returnType = "V",
-    strings = listOf("scaffold_home_tabbed"),
-)
-
-// The scaffold siblings also take the home navigation state, but use callbacks that accept arguments.
+// R8 can move the scaffold out of the home package. Its siblings also take the home navigation state,
+// but use callbacks that accept arguments.
 internal object HomeNavUpsell : Fingerprint(
-    classFingerprint = NewXHomeTabbedScaffoldClassFingerprint,
+    definingClass = "Lcom/x/",
+    isStatic = true,
     returnType = "V",
 ) {
     override fun matchesMethod(method: MethodData): Boolean {
@@ -40,6 +36,7 @@ internal object HomeNavUpsell : Fingerprint(
         return parameters.lastOrNull() == "I" && parameters.first().isObjectDescriptor() &&
             "Landroidx/compose/ui/Modifier;" in parameters &&
             "Landroidx/compose/runtime/Composer;" in parameters &&
+            parameters.any { it.startsWith(TABBED) } &&
             homeNavStateParameterIndex(parameters) != null
     }
 }
