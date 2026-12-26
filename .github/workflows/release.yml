@@ -5,6 +5,10 @@ on:
     branches: [main]
     types: [closed]
 
+concurrency:
+  group: android-release-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     if: >-
@@ -32,7 +36,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Write key
         run: |
@@ -43,7 +49,7 @@ jobs:
           echo ${{ secrets.KEYSTORE }} | base64 --decode > key.jks
 
       - name: Build Release
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
 
       - name: Publish pre-release
         env:
