@@ -232,6 +232,7 @@ protobuf {
     }
 }
 
+@CacheableTask
 abstract class GenerateStringsTask @Inject constructor(
 ) : DefaultTask() {
     @get:InputDirectory
@@ -388,6 +389,7 @@ abstract class GenerateStringsTask @Inject constructor(
     }
 }
 
+@CacheableTask
 abstract class CopyResourcesTask @Inject constructor() : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
